@@ -164,11 +164,24 @@ class Settings(BaseSettings):
     def DATABASE_URL(self) -> str:
         """
         Build or return DATABASE_URL.
-        Prefers explicit DATABASE_URL env var (for Render/Docker with Supabase postgres).
+        Prefers explicit DATABASE_URL env var (for Vercel/Render/Docker with Supabase postgres).
         Falls back to building from MySQL components (for backward compatibility).
+        
+        Note: 
+        - For PostgreSQL: Use postgresql://user:pass@host/db or postgresql+psycopg://...
+        - SQLAlchemy automatically uses psycopg driver when available
+        - Supabase provides postgresql:// URLs which work directly
         """
         if self.database_url and self.database_url.strip():
-            return self.database_url.strip()
+            db_url = self.database_url.strip()
+            # Ensure PostgreSQL URLs use the correct driver prefix for psycopg
+            if db_url.startswith("postgresql://"):
+                # Already correct format - psycopg will be auto-detected
+                return db_url
+            elif db_url.startswith("postgres://"):
+                # Legacy format - convert to postgresql://
+                return "postgresql://" + db_url[11:]
+            return db_url
         
         # Fallback: Build from MySQL components (for local dev)
         if self.MYSQL_HOST and self.MYSQL_DATABASE:
