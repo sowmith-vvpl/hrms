@@ -1,6 +1,7 @@
 fastapi==0.104.1
 uvicorn==0.24.0
 gunicorn==21.2.0
+mangum==0.17.0
 psycopg[binary]>=3.2.0
 python-jose==3.3.0
 bcrypt==4.0.1
@@ -13,7 +14,7 @@ python-multipart==0.0.6
 aiofiles==23.2.1
 SQLAlchemy==2.0.23
 openpyxl==3.1.2
-reportlab==4.4.9
+reportlab==4.0.4
 fonttools==4.60.1
 Pillow==11.2.1
 tzdata==2025.2

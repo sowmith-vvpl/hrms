@@ -77,9 +77,9 @@ async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events."""
     logger.info("HRMS Backend starting up...")
     
-    # Initialize database (create tables, seed roles)
-    from app.core.startup import initialize_database
-    initialize_database()
+    # NOTE: Database initialization is now LAZY (happens on first request)
+    # This prevents import-time crashes in serverless environments
+    # See startup_middleware below
     
     # Start background services
     AsyncTaskService.start()
@@ -118,12 +118,36 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 # Ensure database is initialized on first request (for serverless)
+# This runs BEFORE every route handler, but initialize_database() is idempotent
+# and only runs once due to _initialized flag, so it's cheap on subsequent requests
+_db_initialized = False
+
 @app.middleware("http")
 async def startup_middleware(request: Request, call_next):
-    """Ensure database is initialized even in serverless environments."""
-    from app.core.startup import initialize_database
-    # This is a no-op after first call due to _initialized flag
-    initialize_database()
+    """Ensure database is initialized on first request (for serverless environments)."""
+    global _db_initialized
+    
+    if not _db_initialized:
+        try:
+            from app.core.startup import initialize_database
+            # Idempotent: only runs once due to _initialized flag in startup.py
+            initialize_database()
+            _db_initialized = True
+            logger.info("Database initialization complete (lazy init on first request)")
+        except Exception as exc:
+            logger.error(f"Database initialization failed on first request: {exc}", exc_info=True)
+            # Don't crash - let the request handler deal with it
+            # Return 503 if it's a critical DB error
+            if "database" in str(exc).lower() or "connection" in str(exc).lower():
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "status": "error",
+                        "detail": "Database initialization failed",
+                        "error": str(exc)[:200],  # Limit error message length
+                    }
+                )
+    
     response = await call_next(request)
     return response
 
