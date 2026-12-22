@@ -83,14 +83,45 @@ export const useLoginForm = (onSuccess) => {
         }
 
         const duration = performance.now() - startTime;
-        console.log(`[useLoginForm] Login completed in ${duration.toFixed(0)}ms`);
+        console.log(`[useLoginForm] Supabase login completed in ${duration.toFixed(0)}ms`);
 
         // Extract session and user data
         const { session, user } = data;
 
+        // Now sync with backend to get backend JWT
+        console.log('[useLoginForm] Syncing with backend...');
+        const syncStartTime = performance.now();
+        
+        const syncResponse = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/auth/sync-supabase`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: user.email,
+              full_name: user.user_metadata?.full_name || user.email.split('@')[0],
+              supabase_user_id: user.id,
+            }),
+          }
+        );
+
+        if (!syncResponse.ok) {
+          throw new Error('Failed to sync with backend');
+        }
+
+        const syncData = await syncResponse.json();
+        const syncDuration = performance.now() - syncStartTime;
+        console.log(`[useLoginForm] Backend sync completed in ${syncDuration.toFixed(0)}ms`);
+
+        // Extract backend token and user
+        const { access_token: backendToken, user: backendUser } = syncData;
+
         // Store in localStorage
-        localStorage.setItem('authToken', session.access_token);
-        localStorage.setItem('userData', JSON.stringify(user));
+        localStorage.setItem('authToken', backendToken);
+        localStorage.setItem('userData', JSON.stringify(backendUser));
+        localStorage.setItem('supabaseToken', session.access_token); // Store Supabase token too for reference
 
         if (formData.rememberMe) {
           localStorage.setItem('rememberMe', 'true');
@@ -100,8 +131,8 @@ export const useLoginForm = (onSuccess) => {
         
         // Pass auth payload to trigger AuthContext session sync & redirect
         onSuccess({
-          access_token: session.access_token,
-          user,
+          access_token: backendToken,
+          user: backendUser,
           rememberMe: formData.rememberMe,
         });
       } catch (error) {

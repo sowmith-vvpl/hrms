@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 from pydantic import BaseModel, EmailStr
 import logging
+import uuid
 
 from app.core.database import get_db
 from app.core.config import settings
@@ -85,6 +86,13 @@ class UserLoginRequest(BaseModel):
     """User login request"""
     username: str
     password: str
+
+
+class SupabaseSyncRequest(BaseModel):
+    """Supabase user sync request (for frontend using Supabase Auth)"""
+    email: EmailStr
+    full_name: Optional[str] = None
+    supabase_user_id: str  # The user ID from Supabase
 
 
 class TokenResponse(BaseModel):
@@ -298,6 +306,87 @@ def logout():
     user whose token has already expired can still sign out cleanly.
     """
     return {"message": "Logged out successfully"}
+
+
+@router.post(
+    "/sync-supabase",
+    response_model=TokenResponse,
+    summary="Sync Supabase user and get backend access token"
+)
+def sync_supabase_user(
+    request: SupabaseSyncRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Sync a Supabase-authenticated user with the backend.
+    Creates or updates a local user account and returns a backend JWT token.
+    
+    This endpoint allows frontends using Supabase Auth to get a backend JWT
+    for making API calls to this FastAPI backend.
+    
+    Args:
+        request: Supabase user information (email, full_name, supabase_user_id)
+    
+    Returns:
+        Access token and user information
+    """
+    try:
+        logger.info(f"Syncing Supabase user: {request.email}")
+        
+        # Try to find existing user by email
+        existing_user = db.query(User).filter(User.email == request.email).first()
+        
+        if existing_user:
+            # Update existing user (activate if needed)
+            if not existing_user.is_active:
+                existing_user.is_active = True
+                existing_user.last_login = datetime.utcnow()
+                db.commit()
+            user = existing_user
+            logger.info(f"Updated existing Supabase user: {request.email}")
+        else:
+            # Create new user from Supabase info
+            # Generate a username from email if needed
+            username = request.email.split('@')[0]
+            # Ensure unique username
+            counter = 1
+            base_username = username
+            while db.query(User).filter(User.username == username).first():
+                username = f"{base_username}{counter}"
+                counter += 1
+            
+            user = User(
+                user_id=str(uuid.uuid4()),
+                username=username,
+                email=request.email,
+                full_name=request.full_name or request.email.split('@')[0],
+                password_hash=None,  # No password for Supabase users (they auth via Supabase)
+                role="HR Executive",  # Default role for new Supabase users
+                is_active=True,
+                created_at=datetime.utcnow(),
+                last_login=datetime.utcnow(),
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            logger.info(f"Created new Supabase user: {request.email}")
+        
+        # Create access token for backend use
+        access_token = create_access_token(
+            data={"sub": user.user_id}
+        )
+        
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": user
+        }
+    except Exception as e:
+        logger.error(f"Error syncing Supabase user: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error syncing user"
+        )
 
 
 @router.get(
