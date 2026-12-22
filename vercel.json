@@ -1,7 +1,7 @@
 {
   "version": 2,
   "buildCommand": "cd frontend && npm install && npm run build",
-  "public": false,
+  "outputDirectory": "frontend/dist",
   "functions": {
     "api/**/*.py": {
       "runtime": "python3.11",
@@ -12,21 +12,21 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/index.py"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/frontend/dist/$1"
     }
   ],
   "routes": [
     {
-      "src": "/api/(.*)",
+      "src": "/api/.*",
       "dest": "/api/index.py",
       "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
     },
     {
-      "src": "/",
+      "src": "^/(?!api).*",
       "dest": "/frontend/dist/index.html"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/frontend/dist/$1"
     }
   ],
   "env": {
@@ -35,6 +35,5 @@
     "ENABLE_DOCS": "false",
     "HOST": "0.0.0.0",
     "PORT": "3000"
-  },
-  "envFile": ".env"
+  }
 }
