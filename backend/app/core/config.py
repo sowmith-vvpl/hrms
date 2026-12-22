@@ -64,12 +64,14 @@ class Settings(BaseSettings):
     HOST: str
     PORT: int
 
-    # Database - MySQL (required via .env)
-    MYSQL_HOST: str
+    # Database - PostgreSQL (Render) or MySQL (optional for backward compatibility)
+    # Prefer DATABASE_URL (postgresql://...) if set, otherwise build from components
+    database_url: str = ""  # Maps to DATABASE_URL env var
+    MYSQL_HOST: str = ""
     MYSQL_PORT: int = 3306
-    MYSQL_USER: str
+    MYSQL_USER: str = ""
     MYSQL_PASSWORD: str = ""
-    MYSQL_DATABASE: str
+    MYSQL_DATABASE: str = ""
     MYSQL_AUTH_PLUGIN: str = ""
 
     # JWT & Authentication Security
@@ -159,9 +161,24 @@ class Settings(BaseSettings):
 
     @property
     def DATABASE_URL(self) -> str:
-        user = quote_plus(self.MYSQL_USER)
-        password = quote_plus(self.MYSQL_PASSWORD)
-        return f"mysql+mysqlconnector://{user}:{password}@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DATABASE}"
+        """
+        Build or return DATABASE_URL.
+        Prefers explicit DATABASE_URL env var (for Render/Docker with Supabase postgres).
+        Falls back to building from MySQL components (for backward compatibility).
+        """
+        if self.database_url and self.database_url.strip():
+            return self.database_url.strip()
+        
+        # Fallback: Build from MySQL components (for local dev)
+        if self.MYSQL_HOST and self.MYSQL_DATABASE:
+            user = quote_plus(self.MYSQL_USER)
+            password = quote_plus(self.MYSQL_PASSWORD)
+            return f"mysql+mysqlconnector://{user}:{password}@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DATABASE}"
+        
+        raise ValueError(
+            "DATABASE_URL must be set in backend/.env (e.g., postgresql://...@host/db) "
+            "OR MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE must all be set"
+        )
 
 
 def production_safety_issues(cfg: "Settings") -> List[str]:

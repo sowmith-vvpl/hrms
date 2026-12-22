@@ -1,6 +1,6 @@
 """
-Database Connection & Configuration for MySQL
-Uses SQLAlchemy with mysql-connector-python driver
+Database Connection & Configuration for PostgreSQL
+Uses SQLAlchemy with psycopg driver
 """
 
 from sqlalchemy import create_engine
@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 # Create database engine with connection pooling
 # Using QueuePool for better connection management
-# This reduces connection overhead significantly
 pool_class = QueuePool
 pool_config = {
     "pool_size": 20,          # Number of connections to keep open
@@ -25,19 +24,11 @@ pool_config = {
     "echo_pool": False        # Don't log pool operations
 }
 
-_connect_args = {
-    "charset": "utf8mb4",
-    "autocommit": True,
-}
-if settings.MYSQL_AUTH_PLUGIN.strip():
-    _connect_args["auth_plugin"] = settings.MYSQL_AUTH_PLUGIN.strip()
-
 engine = create_engine(
     settings.DATABASE_URL,
-    echo=False,  # DISABLE SQL LOGGING - this is slowing things down!
+    echo=False,  # DISABLE SQL LOGGING
     poolclass=pool_class,
     **pool_config,
-    connect_args=_connect_args,
 )
 
 # Session factory
