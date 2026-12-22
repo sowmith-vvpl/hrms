@@ -5,7 +5,7 @@ Uses SQLAlchemy with psycopg driver
 
 import logging
 import time
-from sqlalchemy import create_engine, event, exc
+from sqlalchemy import create_engine, event, exc, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import NullPool, QueuePool
@@ -36,10 +36,10 @@ try:
         **pool_config,
     )
     
-    # Test connection on startup
+    # Test connection on startup (non-blocking, don't raise if fails)
     try:
         with engine.connect() as conn:
-            result = conn.execute("SELECT 1")
+            result = conn.execute(text("SELECT 1"))
             logger.info("✓ Database connection successful")
     except exc.SQLAlchemyError as e:
         logger.warning(f"⚠ Database connection test failed (retrying later): {e}")
