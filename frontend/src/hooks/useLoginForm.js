@@ -93,7 +93,7 @@ export const useLoginForm = (onSuccess) => {
         const syncStartTime = performance.now();
         
         const syncResponse = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/auth/sync-supabase`,
+          `${import.meta.env.VITE_API_BASE_URL}/auth/sync-supabase`,
           {
             method: 'POST',
             headers: {

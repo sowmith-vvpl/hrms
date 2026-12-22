@@ -3,11 +3,13 @@ Database Connection & Configuration for PostgreSQL
 Uses SQLAlchemy with psycopg driver
 """
 
-from sqlalchemy import create_engine
+import logging
+import time
+from sqlalchemy import create_engine, event, exc
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import NullPool, QueuePool
-import logging
+from sqlalchemy.engine import Engine
 
 from app.core.config import settings
 
@@ -24,12 +26,28 @@ pool_config = {
     "echo_pool": False        # Don't log pool operations
 }
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    echo=False,  # DISABLE SQL LOGGING
-    poolclass=pool_class,
-    **pool_config,
-)
+try:
+    logger.info(f"[Database] Connecting to: {settings.DATABASE_URL.split('@')[0]}@...")
+    
+    engine = create_engine(
+        settings.DATABASE_URL,
+        echo=False,  # DISABLE SQL LOGGING
+        poolclass=pool_class,
+        **pool_config,
+    )
+    
+    # Test connection on startup
+    try:
+        with engine.connect() as conn:
+            result = conn.execute("SELECT 1")
+            logger.info("✓ Database connection successful")
+    except exc.SQLAlchemyError as e:
+        logger.warning(f"⚠ Database connection test failed (retrying later): {e}")
+        # Don't raise - let first request handle retry
+        
+except Exception as e:
+    logger.error(f"✗ Failed to create database engine: {e}", exc_info=True)
+    raise
 
 # Session factory
 SessionLocal = sessionmaker(
@@ -58,19 +76,41 @@ def get_db() -> Session:
     db = SessionLocal()
     try:
         yield db
+    except exc.SQLAlchemyError as e:
+        logger.error(f"Database session error: {e}")
+        db.rollback()
+        raise
     finally:
         db.close()
 
 
-def test_database_connection():
-    """Test if database connection is successful"""
-    try:
-        db = SessionLocal()
-        # Simple query to test connection
-        db.execute("SELECT 1")
-        db.close()
-        logger.info("✓ Database connection successful")
-        return True
-    except Exception as e:
-        logger.error(f"✗ Database connection failed: {str(e)}")
-        return False
+def test_database_connection(max_retries=3, retry_delay=1):
+    """
+    Test if database connection is successful.
+    Retries on failure since Vercel/serverless may have slow DB startup.
+    
+    Args:
+        max_retries: Number of times to retry
+        retry_delay: Seconds to wait between retries
+    
+    Returns:
+        True if connected, False if failed
+    """
+    from sqlalchemy.text import text
+    
+    for attempt in range(max_retries):
+        try:
+            with engine.connect() as conn:
+                # Simple query to test connection
+                conn.execute(text("SELECT 1"))
+            logger.info("✓ Database connection successful")
+            return True
+        except exc.SQLAlchemyError as e:
+            if attempt < max_retries - 1:
+                logger.warning(f"Database connection attempt {attempt + 1} failed, retrying in {retry_delay}s: {e}")
+                time.sleep(retry_delay)
+            else:
+                logger.error(f"✗ Database connection failed after {max_retries} attempts: {e}")
+                return False
+    
+    return False
