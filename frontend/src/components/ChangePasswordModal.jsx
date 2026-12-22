@@ -102,10 +102,12 @@ export function ChangePasswordModal({ isOpen, onClose }) {
     setSuccess(false);
 
     try {
-      console.log('[ChangePasswordModal] Submitting password change...');
-      const success = await changePassword(currentPassword, newPassword);
+      console.log('[ChangePasswordModal] Submitting password change to Supabase...');
+      // Note: Supabase will verify the user is authenticated via their session
+      // We only send the new password
+      const result = await changePassword(newPassword);
 
-      if (success) {
+      if (result) {
         console.log('[ChangePasswordModal] Success!');
         setSuccess(true);
         toast('✓ Password changed successfully!', 'success');

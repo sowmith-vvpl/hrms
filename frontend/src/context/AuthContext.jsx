@@ -1,35 +1,22 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import optimizedAPI from '../services/optimizedApi';
-import { authAPI, clearApiCache } from '../services/api';
+import { supabase } from '../lib/supabase';
 import { toast } from '../components/ui';
 
 /**
- * Read the "exp" claim (ms since epoch) from a JWT without verifying it.
- */
-function getTokenExpiry(jwtToken) {
-  try {
-    const payload = jwtToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const { exp } = JSON.parse(atob(payload));
-    return typeof exp === 'number' ? exp * 1000 : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * AuthContext - Manages JWT authentication state
+ * AuthContext - Manages Supabase authentication state
  * Stores token, user info, and provides auth utilities
  * 
- * Uses optimizedAPI for all authentication calls to ensure:
- * - Sub-200ms local responses via caching
- * - Sub-500ms cloud responses via request deduplication
- * - Zero multi-threading delays
+ * Uses Supabase Auth for all authentication operations:
+ * - signInWithPassword() for login
+ * - getSession() for session restoration
+ * - onAuthStateChange() for real-time auth state sync
+ * - signOut() for logout
  */
 const AuthContext = createContext(null);
 
 /**
  * AuthProvider - Wraps app with authentication context
- * Handles token storage, validation, and user data
+ * Handles Supabase session management and user data
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -39,91 +26,94 @@ export function AuthProvider({ children }) {
 
   /**
    * Initialize auth on mount
-   * Check for existing token and validate it
-   * Handles connection errors gracefully
+   * Restore Supabase session if available
+   * Set up auth state listener for real-time updates
    */
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        const storedToken = localStorage.getItem('authToken');
-        const storedUser = localStorage.getItem('userData');
+        console.log('[AuthContext] Initializing Supabase Auth');
         
-        if (storedToken && storedUser) {
-          const expiresAt = getTokenExpiry(storedToken);
-          if (expiresAt && expiresAt <= Date.now()) {
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('userData');
-            setToken(null);
-            setUser(null);
-          } else {
-            // Paint the signed-in shell from the saved session, then confirm it with the API.
-            let parsedUser = null;
-            try {
-              parsedUser = JSON.parse(storedUser);
-            } catch {
-              parsedUser = null;
-            }
-            if (parsedUser) {
-              setToken(storedToken);
-              setUser(parsedUser);
-              setIsLoading(false);
-            }
-            try {
-              const userData = await optimizedAPI.getMe();
-              setToken(storedToken);
-              setUser(userData);
-              localStorage.setItem('userData', JSON.stringify(userData));
-            } catch (fetchErr) {
-              const message = fetchErr.message || '';
-              const rejected = fetchErr.status === 401 || /HTTP 401|Invalid token|Session expired/i.test(message);
-              if (rejected || !parsedUser) {
-                localStorage.removeItem('authToken');
-                localStorage.removeItem('userData');
-                setToken(null);
-                setUser(null);
-              }
-            }
-          }
+        // Get existing session from Supabase
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          console.error('[AuthContext] Session error:', sessionError);
+          setToken(null);
+          setUser(null);
+        } else if (session) {
+          console.log('[AuthContext] Session restored from Supabase');
+          setToken(session.access_token);
+          setUser(session.user);
+        } else {
+          console.log('[AuthContext] No existing session');
+          setToken(null);
+          setUser(null);
         }
       } catch (err) {
         console.error('[AuthContext] Initialization error:', err);
-        // Graceful fallback - show login screen
+        setToken(null);
+        setUser(null);
       } finally {
         setIsLoading(false);
       }
     };
 
     initializeAuth();
+
+    // Set up real-time auth state listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log('[AuthContext] Auth state changed:', event);
+        
+        if (session) {
+          setToken(session.access_token);
+          setUser(session.user);
+        } else {
+          setToken(null);
+          setUser(null);
+        }
+      }
+    );
+
+    // Cleanup subscription on unmount
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
   }, []);
 
   /**
-   * Login - Authenticate user and store token
-   * Uses optimizedAPI for immediate response with caching
+   * login - Authenticate user with Supabase
+   * Note: useLoginForm handles the actual Supabase sign-in
+   * This method is kept for backwards compatibility
    * 
-   * @param {string} username - User username
+   * @param {string} email - User email
    * @param {string} password - User password
    * @returns {Promise<boolean>} - Success status
    */
-  const login = useCallback(async (username, password) => {
+  const login = useCallback(async (email, password) => {
     setError(null);
 
     try {
-      console.log('[AuthContext] Logging in with optimizedAPI...');
+      console.log('[AuthContext] Logging in with Supabase');
       const startTime = performance.now();
 
-      const response = await optimizedAPI.login(username, password);
-      const { access_token, user: userData } = response;
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
+      if (authError) {
+        throw new Error(authError.message);
+      }
+
+      const { session, user: supabaseUser } = data;
       const duration = performance.now() - startTime;
       console.log(`[AuthContext] Login completed in ${duration.toFixed(0)}ms`);
 
-      // Store token and user data
-      localStorage.setItem('authToken', access_token);
-      localStorage.setItem('userData', JSON.stringify(userData));
-
-      setToken(access_token);
-      setUser(userData);
-
+      // Session update will be handled by onAuthStateChange listener
       return true;
     } catch (err) {
       const message = err.message || 'Login error';
@@ -134,96 +124,49 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * Register - Create new user account
-   * @param {Object} data - Registration data
-   * @returns {Promise<boolean>} - Success status
-   */
-  const register = useCallback(async (data) => {
-    setError(null);
-
-    try {
-      const response = await optimizedAPI.register(data);
-      const { access_token, user: userData } = response;
-
-      // Store token and user data
-      localStorage.setItem('authToken', access_token);
-      localStorage.setItem('userData', JSON.stringify(userData));
-
-      setToken(access_token);
-      setUser(userData);
-
-      return true;
-    } catch (err) {
-      const message = err.message || 'Registration error';
-      setError(message);
-      console.error('[AuthContext] Register error:', err);
-      return false;
-    }
-  }, []);
-
-  /**
-   * setSession - Synchronize token and user into React state & localStorage
-   * Used after login completes so AuthContext updates without unmounting Login during submit.
+   * setSession - Synchronize token and user into React state
+   * This is typically called after Supabase auth succeeds
+   * Note: Supabase's onAuthStateChange listener usually handles this automatically
    */
   const setSession = useCallback((accessToken, userData, rememberMe = false) => {
-    localStorage.setItem('authToken', accessToken);
-    localStorage.setItem('userData', JSON.stringify(userData));
-    if (rememberMe) {
-      localStorage.setItem('rememberMe', 'true');
-    }
     setToken(accessToken);
     setUser(userData);
     setError(null);
-    clearApiCache();
-  }, []);
-
-  /**
-   * Logout - Clear authentication
-   */
-  const logout = useCallback(() => {
-    // Fire-and-forget: sign-out must never wait on (or fail because of) the backend
-    if (localStorage.getItem('authToken')) {
-      authAPI.logout().catch(() => {});
+    if (rememberMe) {
+      localStorage.setItem('rememberMe', 'true');
     }
-
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userData');
-    localStorage.removeItem('rememberMe');
-    setToken(null);
-    setUser(null);
-    setError(null);
-    
-    // Clear all caches on logout
-    optimizedAPI.invalidateAll();
-    clearApiCache();
   }, []);
 
   /**
-   * Sign out automatically when the token expires, so the UI matches the
-   * backend (which records SESSION_EXPIRED at the same moment).
+   * Logout - Sign out from Supabase and clear local state
    */
-  useEffect(() => {
-    if (!token) return undefined;
-    const expiresAt = getTokenExpiry(token);
-    if (!expiresAt) return undefined;
-
-    const timer = setTimeout(() => {
-      toast('Your session expired. Please sign in again.', 'error');
-      logout();
-    }, Math.max(expiresAt - Date.now(), 0));
-
-    return () => clearTimeout(timer);
-  }, [token, logout]);
+  const logout = useCallback(async () => {
+    try {
+      // Sign out from Supabase (fire-and-forget if fails)
+      await supabase.auth.signOut().catch((err) => {
+        console.warn('[AuthContext] Supabase signOut error:', err);
+      });
+    } catch (err) {
+      console.error('[AuthContext] Logout error:', err);
+    } finally {
+      // Clear local state and localStorage
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('rememberMe');
+      setToken(null);
+      setUser(null);
+      setError(null);
+      console.log('[AuthContext] Logged out');
+    }
+  }, []);
 
   /**
-   * changePassword - Update user password
-   * Uses optimizedAPI for consistent performance
+   * changePassword - Update password via Supabase
    * 
-   * @param {string} oldPassword - Current password
    * @param {string} newPassword - New password
-   * @returns {Promise<boolean>} - Success status (throws on error)
+   * @returns {Promise<boolean>} - Success status
    */
-  const changePassword = useCallback(async (oldPassword, newPassword) => {
+  const changePassword = useCallback(async (newPassword) => {
     if (!token) {
       throw new Error('Not authenticated');
     }
@@ -232,9 +175,15 @@ export function AuthProvider({ children }) {
 
     try {
       const startTime = performance.now();
+      console.log('[AuthContext] Updating password');
 
-      // This will throw if backend returns error
-      const result = await optimizedAPI.changePassword(oldPassword, newPassword);
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (updateError) {
+        throw new Error(updateError.message);
+      }
 
       const duration = performance.now() - startTime;
       console.log(`[AuthContext] Password changed in ${duration.toFixed(0)}ms`);
@@ -244,8 +193,6 @@ export function AuthProvider({ children }) {
       const message = err.message || 'Password change error';
       setError(message);
       console.error('[AuthContext] Password change error:', message);
-      
-      // Re-throw so component can catch and display
       throw err;
     }
   }, [token]);
@@ -280,7 +227,6 @@ export function AuthProvider({ children }) {
 
     // Methods
     login,
-    register,
     logout,
     setSession,
     changePassword,

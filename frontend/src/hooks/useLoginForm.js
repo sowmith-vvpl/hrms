@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import optimizedAPI from '../services/optimizedApi';
+import { supabase } from '../lib/supabase';
 
 export const useLoginForm = (onSuccess) => {
   const [formData, setFormData] = useState({
@@ -12,15 +12,10 @@ export const useLoginForm = (onSuccess) => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Validate email/username format
-  const isValidEmailOrUsername = useCallback((value) => {
-    // Check if it's a valid email
+  // Validate email format (Supabase requires email)
+  const isValidEmail = useCallback((value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (emailRegex.test(value)) return true;
-    
-    // Check if it's a valid username (alphanumeric, dots, hyphens, underscores)
-    const usernameRegex = /^[a-zA-Z0-9._-]+$/;
-    return usernameRegex.test(value) && value.length >= 3;
+    return emailRegex.test(value);
   }, []);
 
   // Update form field
@@ -44,9 +39,9 @@ export const useLoginForm = (onSuccess) => {
     const newErrors = {};
 
     if (!formData.username.trim()) {
-      newErrors.username = 'Email or username is required';
-    } else if (!isValidEmailOrUsername(formData.username)) {
-      newErrors.username = 'Please enter a valid email or username';
+      newErrors.username = 'Email is required';
+    } else if (!isValidEmail(formData.username)) {
+      newErrors.username = 'Please enter a valid email address';
     }
 
     if (!formData.password.trim()) {
@@ -56,9 +51,9 @@ export const useLoginForm = (onSuccess) => {
     }
 
     return newErrors;
-  }, [formData, isValidEmailOrUsername]);
+  }, [formData, isValidEmail]);
 
-  // Handle submit - uses optimizedAPI for real authentication
+  // Handle submit - uses Supabase Auth
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
@@ -75,19 +70,26 @@ export const useLoginForm = (onSuccess) => {
 
       try {
         const startTime = performance.now();
-        console.log('[useLoginForm] Calling optimizedAPI.login()');
+        console.log('[useLoginForm] Signing in with Supabase');
 
-        // Call optimized API for real authentication
-        const response = await optimizedAPI.login(formData.username, formData.password);
+        // Call Supabase Auth
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: formData.username,
+          password: formData.password,
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
 
         const duration = performance.now() - startTime;
         console.log(`[useLoginForm] Login completed in ${duration.toFixed(0)}ms`);
 
-        // Extract token and user data
-        const { access_token, user } = response;
+        // Extract session and user data
+        const { session, user } = data;
 
-        // Store in localStorage FIRST (important!)
-        localStorage.setItem('authToken', access_token);
+        // Store in localStorage
+        localStorage.setItem('authToken', session.access_token);
         localStorage.setItem('userData', JSON.stringify(user));
 
         if (formData.rememberMe) {
@@ -96,10 +98,9 @@ export const useLoginForm = (onSuccess) => {
 
         console.log('[useLoginForm] Data stored in localStorage, calling onSuccess');
         
-        // Don't invalidate cache here - let the app handle it
         // Pass auth payload to trigger AuthContext session sync & redirect
         onSuccess({
-          access_token,
+          access_token: session.access_token,
           user,
           rememberMe: formData.rememberMe,
         });
@@ -108,10 +109,10 @@ export const useLoginForm = (onSuccess) => {
         console.error('[useLoginForm] Login error:', error);
 
         // Parse error message for better UX
-        if (message.includes('401') || message.includes('Invalid') || message.includes('not found')) {
-          setErrors({ username: 'Invalid username or password' });
-        } else if (message.includes('500')) {
-          setErrors({ form: 'Server error. Please try again.' });
+        if (message.includes('Invalid') || message.includes('not found') || message.includes('credentials')) {
+          setErrors({ username: 'Invalid email or password' });
+        } else if (message.includes('disabled')) {
+          setErrors({ form: 'This account has been disabled' });
         } else {
           setErrors({ form: message });
         }
