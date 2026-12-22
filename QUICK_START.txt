@@ -1,0 +1,131 @@
+═══════════════════════════════════════════════════════════════════
+              FREE DEPLOYMENT - QUICK START (1 HOUR)
+═══════════════════════════════════════════════════════════════════
+
+GOAL: Deploy completely FREE using Vercel + Supabase + Render
+
+═══════════════════════════════════════════════════════════════════
+STEP 1: DATABASE (Supabase) - 10 MINUTES
+═══════════════════════════════════════════════════════════════════
+
+1. Go to https://supabase.com
+2. Sign up with GitHub
+3. Create new project:
+   - Name: hrms-free
+   - Password: [save it!]
+   - Region: Asia (Singapore)
+4. Wait 10 minutes...
+5. Go to Settings → Database → Connection pooling
+6. Copy and save this:
+   postgresql://postgres:PASSWORD@db.xxxxx.supabase.co:5432/postgres
+
+7. Migrate database:
+   pg_dump -U postgres -h localhost hrms_database > backup.sql
+   psql postgresql://postgres:PASSWORD@db.xxxxx.supabase.co:5432/postgres < backup.sql
+
+═══════════════════════════════════════════════════════════════════
+STEP 2: BACKEND (Render) - 10 MINUTES
+═══════════════════════════════════════════════════════════════════
+
+1. Go to https://render.com
+2. Sign up with GitHub
+3. Click "New +" → "Web Service"
+4. Connect your HRMS repository
+5. Configure:
+   Name: hrms-api
+   Environment: Docker
+   Region: Singapore
+6. BEFORE deploying, go to Environment and add:
+   
+   DATABASE_URL=postgresql://postgres:PASSWORD@db.xxxxx.supabase.co:5432/postgres
+   CORS_ORIGINS=http://localhost:5173,https://your-app.vercel.app
+   JWT_SECRET=generate-any-random-string-here
+   
+7. Click "Create Web Service"
+8. Wait 5 minutes for build...
+9. Copy your backend URL (like: https://hrms-api.onrender.com)
+
+═══════════════════════════════════════════════════════════════════
+STEP 3: FRONTEND (Vercel) - 5 MINUTES
+═══════════════════════════════════════════════════════════════════
+
+1. Go to https://vercel.com
+2. Sign up with GitHub
+3. Click "New Project"
+4. Import your HRMS repository
+5. Configure:
+   - Root Directory: frontend
+   - Build Command: npm run build
+   - Output Directory: dist
+6. Add Environment:
+   VITE_API_BASE_URL = https://hrms-api.onrender.com/api
+7. Click "Deploy"
+8. Wait 2-3 minutes...
+9. Your frontend URL is shown (like: https://hrms-app.vercel.app)
+
+═══════════════════════════════════════════════════════════════════
+STEP 4: KEEP BACKEND ALIVE (Free) - 5 MINUTES
+═══════════════════════════════════════════════════════════════════
+
+Render free tier sleeps after 15 minutes. Keep it alive:
+
+1. Go to https://uptimerobot.com
+2. Sign up (free)
+3. Click "Add New Monitor"
+4. Configure:
+   - Monitor Type: HTTP(s)
+   - URL: https://hrms-api.onrender.com/health
+   - Interval: 5 minutes
+5. Done! Backend stays alive.
+
+═══════════════════════════════════════════════════════════════════
+VERIFY EVERYTHING
+═══════════════════════════════════════════════════════════════════
+
+1. Backend health:
+   curl https://hrms-api.onrender.com/health
+
+2. Frontend:
+   Open https://hrms-app.vercel.app in browser
+
+3. API test:
+   curl https://hrms-api.onrender.com/api/recruitment/candidates
+
+═══════════════════════════════════════════════════════════════════
+COSTS
+═══════════════════════════════════════════════════════════════════
+
+Vercel:      FREE (Hobby tier)
+Supabase:    FREE (500MB database)
+Render:      FREE (auto-sleeps, but kept alive)
+UptimeRobot: FREE (keeps backend awake)
+
+TOTAL:       $0 for 1-2 months!
+
+═══════════════════════════════════════════════════════════════════
+YOUR URLS AFTER SETUP
+═══════════════════════════════════════════════════════════════════
+
+Frontend:    https://hrms-app.vercel.app
+Backend API: https://hrms-api.onrender.com/api
+Database:    Supabase (managed)
+
+═══════════════════════════════════════════════════════════════════
+FILES TO MODIFY
+═══════════════════════════════════════════════════════════════════
+
+backend/.env:
+  DATABASE_URL=postgresql://postgres:PASSWORD@db.xxxxx.supabase.co:5432/postgres
+  CORS_ORIGINS=http://localhost:5173,https://your-app.vercel.app
+  JWT_SECRET=your-secret-key
+  
+frontend/.env:
+  VITE_API_BASE_URL=https://hrms-api.onrender.com/api
+
+═══════════════════════════════════════════════════════════════════
+TOTAL TIME: ~40 MINUTES TO DEPLOY
+
+Then you can test for 1-2 months completely free!
+═══════════════════════════════════════════════════════════════════
+
+Need help? Read FREE_DEPLOYMENT_GUIDE.md for detailed steps.

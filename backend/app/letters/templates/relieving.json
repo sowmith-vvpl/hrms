@@ -1,0 +1,101 @@
+{
+  "key": "relieving",
+  "version": 1,
+  "title": "Relieving letter",
+  "description": "The company's relieving letter, exactly as issued: the last working day, the role and that no dues are pending. Prepared automatically on the last working day.",
+  "filename_prefix": "Relieving Letter",
+  "font": "Calibri",
+
+  "page": {
+    "width": 595.4,
+    "height": 841.8,
+    "background": "letterhead.png",
+    "background_rect": [-26.75, -0.85, 594.49, 845.5]
+  },
+
+  "frame": { "left": 58.62, "right": 577.0, "center_x": 317.81, "bottom_limit": 722.0 },
+  "type": { "size": 12, "leading": 14.7, "list_pitch": 14.7, "space_shrink": 0.0 },
+
+  "metric_reference": {
+    "regular": [
+      { "text": "This is to confirm that your internship with Vaibhav Vyapaar Ltd. has been successfully completed, and", "size": 12, "width": 499.4 },
+      { "text": "As per the terms of your internship and the signed Non-Disclosure Agreement (NDA), you are required to", "size": 12, "width": 511.83 },
+      { "text": "maintain the confidentiality of all proprietary and sensitive information accessed during your internship", "size": 12, "width": 504.69 },
+      { "text": "We thank you for your contributions during your internship and wish you the very best in your future", "size": 12, "width": 492.59 },
+      { "text": "Company.", "size": 12, "width": 49.13 }
+    ],
+    "bold": [
+      { "text": "INTERNSHIP LETTER", "size": 14, "width": 114.94 },
+      { "text": "For Vaibhav Vyapaar Limited", "size": 12, "width": 143.44 },
+      { "text": "Chief Operating Officer", "size": 12, "width": 115.01 }
+    ]
+  },
+
+  "constants": {
+    "signatory_name": "Satya Mallidi",
+    "signatory_title": "Chief Operating Officer"
+  },
+
+  "fields": [
+    {
+      "key": "letter_date", "label": "Letter date", "type": "date", "display": "d Mon yyyy",
+      "required": true, "default": "today", "min_days": -3650, "max_days": 366,
+      "hint": "Printed at the top right as “Dated”."
+    },
+    {
+      "key": "recipient_name", "label": "Full name", "type": "text", "required": true, "max_length": 150,
+      "prefill": "full_name", "hint": "Printed after “Name:”."
+    },
+    {
+      "key": "salutation_name", "label": "Dear …", "type": "text", "required": true, "max_length": 60,
+      "prefill": "first_name", "hint": "Printed as “Dear …,”."
+    },
+    {
+      "key": "employee_id", "label": "Intern ID", "type": "text", "required": true, "max_length": 50,
+      "prefill": "employee_id"
+    },
+    {
+      "key": "designation", "label": "Role they were engaged in", "type": "text", "required": true, "max_length": 100,
+      "prefill": "designation", "hint": "For example Collection Executive (Intern)."
+    },
+    {
+      "key": "joining_date", "label": "First day", "type": "date", "display": "d Mon yyyy",
+      "required": true, "prefill": "date_of_joining", "min_days": -40000, "max_days": 0
+    },
+    {
+      "key": "last_working_day", "label": "Last working day", "type": "date", "display": "d Mon yyyy",
+      "required": true, "prefill": "last_working_day", "min_days": -40000, "max_days": 366,
+      "hint": "The day they are relieved, at the close of business hours."
+    }
+  ],
+
+  "blocks": [
+    { "type": "line", "text": "INTERNSHIP LETTER", "bold": true, "size": 14, "align": "center", "y": 134.02,
+      "underline": { "offset": 1.61, "thickness": 1.0 } },
+    { "type": "line", "text": "Dated: {{letter_date}}", "size": 12, "align": "right", "right_x": 560.2, "y": 181.05 },
+
+    { "type": "line", "text": "Name:", "size": 12, "x": 58.62, "y": 227.25 },
+    { "type": "line", "text": "{{recipient_name}}", "size": 12, "x": 93.22, "y": 227.25 },
+    { "type": "line", "text": "Role: Internship", "size": 12, "x": 58.62, "y": 242.05 },
+    { "type": "line", "text": "Intern ID: {{employee_id}}", "size": 12, "x": 58.62, "y": 256.65 },
+
+    { "type": "line", "text": "Dear {{salutation_name}},", "size": 12, "x": 58.62, "y": 300.67 },
+
+    { "type": "paragraph", "gap": 43.81, "justify": false,
+      "text": "This is to confirm that your internship with Vaibhav Vyapaar Ltd. has been successfully completed, and you have been relieved from your duties with effect from the close of business hours on {{last_working_day}}." },
+
+    { "type": "paragraph", "gap": 29.19, "justify": false,
+      "text": "We further confirm that you were engaged as a “{{designation}}” from {{joining_date}} to {{last_working_day}}, and there are no dues payable to or receivable from you." },
+
+    { "type": "paragraph", "gap": 29.4, "justify": false,
+      "text": "As per the terms of your internship and the signed Non-Disclosure Agreement (NDA), you are required to maintain the confidentiality of all proprietary and sensitive information accessed during your internship with Vaibhav Vyapaar Ltd. This obligation will remain in effect even after your separation from the Company." },
+
+    { "type": "paragraph", "gap": 43.83, "justify": false,
+      "text": "We thank you for your contributions during your internship and wish you the very best in your future endeavors." },
+
+    { "type": "line", "text": "For Vaibhav Vyapaar Limited", "bold": true, "size": 12, "x": 61.03, "gap": 37.0 },
+    { "type": "image", "file": "signature_coo.png", "x": 58.5, "dy": 3.87, "width": 84.6, "height": 41.4 },
+    { "type": "line", "text": "{{signatory_name}}", "bold": true, "size": 12, "x": 58.62, "gap": 62.42 },
+    { "type": "line", "text": "{{signatory_title}}", "bold": true, "size": 12, "x": 58.62, "gap": 14.6 }
+  ]
+}

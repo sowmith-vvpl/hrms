@@ -1,0 +1,121 @@
+{
+  "key": "internship",
+  "version": 1,
+  "title": "Internship letter",
+  "description": "Internship offer: role, start date, duration, location and annual stipend.",
+  "filename_prefix": "Internship Letter",
+
+  "page": {
+    "width": 595.4,
+    "height": 841.8,
+    "background": "letterhead.png",
+    "background_rect": [-22.2, -0.9, 599.0, 845.5]
+  },
+
+  "frame": { "left": 31.4, "right": 562.4, "center_x": 312.8, "bottom_limit": 722.0 },
+  "type": { "size": 11, "leading": 14.5, "list_pitch": 15.46, "space_shrink": 0.235 },
+
+  "metric_reference": {
+    "regular": [
+      { "text": "documents at the time of joining:", "size": 11, "width": 155.5 },
+      { "text": "We look forward to welcoming you to the Vaibhav Vyapaar Ltd., team.", "size": 11, "width": 327.0 },
+      { "text": "Annexure-A provides a subset of the Vaibhav Vyapaar Ltd., policies that will govern your internship with us.", "size": 11, "width": 500.7 },
+      { "text": "time to time and at Vaibhav Vyapaar Ltd’s sole discretion, upon notice to you.", "size": 11, "width": 364.3 },
+      { "text": "29-10-2026 without the prior approval of Vaibhav Vyapaar Ltd., Management.", "size": 11, "width": 363.0 },
+      { "text": "Agreement is Mandatory", "size": 11, "width": 114.9 }
+    ],
+    "bold": [
+      { "text": "PERSONAL & CONFIDENTIAL", "size": 11, "width": 143.2 },
+      { "text": "Dear Sowmith,", "size": 11, "width": 73.9 },
+      { "text": "Chief Operating Officer", "size": 10, "width": 105.0 },
+      { "text": "INTERNSHIP LETTER", "size": 13, "width": 119.2 }
+    ]
+  },
+
+  "constants": {
+    "signatory_name": "Satya Mallidi",
+    "signatory_title": "Chief Operating Officer"
+  },
+
+  "fields": [
+    {
+      "key": "letter_date", "label": "Letter date", "type": "date", "display": "dd-Mon-yyyy",
+      "required": true, "default": "today", "min_days": -366, "max_days": 366,
+      "hint": "Printed at the top of the letter."
+    },
+    {
+      "key": "recipient_name", "label": "Full name", "type": "text", "required": true, "max_length": 150,
+      "prefill": "full_name", "hint": "For your records and the file name."
+    },
+    {
+      "key": "salutation_name", "label": "Dear …", "type": "text", "required": true, "max_length": 60,
+      "prefill": "first_name", "hint": "Printed as “Dear …,”."
+    },
+    {
+      "key": "designation", "label": "Role", "type": "text", "required": true, "max_length": 100,
+      "prefill": "designation", "hint": "For example Collection Executive."
+    },
+    {
+      "key": "start_date", "label": "Start / joining date", "type": "date", "display": "dd-mm-yyyy",
+      "required": true, "default": "today", "prefill": "date_of_joining", "min_days": -366, "max_days": 1100,
+      "hint": "Used where the letter says “starting from” and “on or before”."
+    },
+    {
+      "key": "duration", "label": "Duration", "type": "text", "required": true, "max_length": 40,
+      "default": "One year", "hint": "For example One year, or 6 months."
+    },
+    {
+      "key": "location", "label": "Office location", "type": "text", "required": true, "max_length": 60,
+      "default": "Bangalore"
+    },
+    {
+      "key": "annual_amount", "label": "Stipend per annum (₹)", "type": "money", "required": true,
+      "min": 1, "max": 99999999, "hint": "The amount in words is written for you."
+    }
+  ],
+
+  "blocks": [
+    { "type": "line", "text": "PERSONAL & CONFIDENTIAL", "bold": true, "size": 11, "x": 241.27, "y": 108.03,
+      "underline": { "offset": 0.6, "thickness": 0.2, "width": 143.25 } },
+    { "type": "line", "text": "Date:{{letter_date}}", "bold": true, "size": 11, "x": 465.583, "y": 130.42 },
+    { "type": "line", "text": "INTERNSHIP LETTER", "bold": true, "size": 13, "color": "#FF0000", "x": 253.08, "y": 155.03,
+      "underline": { "offset": 0.6, "thickness": 0.4, "width": 119.45 } },
+    { "type": "line", "text": "Dear {{salutation_name}},", "bold": true, "size": 11, "x": 31.4, "y": 178.25 },
+
+    { "type": "paragraph", "gap": 44.8,
+      "text": "This is with reference to your application and subsequent discussions for internship at Vaibhav Vyapaar LTD. (“VVL”) we are pleased to inform you that you have been selected for the same to undergo training as\n“{{designation}}” for a period of {{duration}} starting from {{start_date}}. You will be positioned at our {{location}} office." },
+
+    { "type": "paragraph", "gap": 22.43,
+      "text": "Your stipend as an Intern per annum will be **INR {{amount_figure}}/-(INR {{amount_words}})** and incentives (if applicable will be given based on your performance) and shall be subject to review by the department once your internship period ends. Please bring all the originals along with a photocopy of the following documents at the time of joining:" },
+
+    { "type": "list", "gap": 22.4, "number_x": 81.025, "text_x": 99.025,
+      "items": [
+        "Four copies of your recent passport size photographs",
+        "Copies of all the mark-sheets and educational certificates",
+        "Copy of one Government photo ID card (PAN/Aadhar/DL/Voter ID/Passport etc.)",
+        "One Cancelled Cheque",
+        "Signing the terms of Internship, Confidentiality, Non-disclosure Agreement and Conflict of Interest Agreement is Mandatory",
+        "Relieving & Experience letter of last two Companies (if applicable)",
+        "Last 3 months’ salary slips (if applicable)"
+      ] },
+
+    { "type": "paragraph", "gap": 29.8,
+      "text": "Failure to submit any or all of the above documents will result in an immediate termination of this offer." },
+
+    { "type": "paragraph", "gap": 22.62,
+      "text": "Your internship with Vaibhav Vyapaar Ltd., will be governed by Vaibhav Vyapaar Ltd.’s policies, as modified, from time to time and at Vaibhav Vyapaar Ltd’s sole discretion, upon notice to you." },
+
+    { "type": "paragraph", "gap": 22.59,
+      "text": "Annexure-A provides a subset of the Vaibhav Vyapaar Ltd., policies that will govern your internship with us." },
+
+    { "type": "paragraph", "gap": 22.41,
+      "text": "You shall join the services of Vaibhav Vyapaar Ltd., on or before {{start_date}}. If you choose to accept this internship letter, please provide us your confirmation of acceptance. Internship stands cancelled in case of non-acceptance, any deviations in the information/documents provided by you, or if you fail to report on or before the {{start_date}} without the prior approval of Vaibhav Vyapaar Ltd., Management." },
+
+    { "type": "paragraph", "gap": 22.63,
+      "text": "We look forward to welcoming you to the Vaibhav Vyapaar Ltd., team." },
+
+    { "type": "line", "text": "Yours’ Sincerely,", "bold": true, "size": 11, "x": 62.681, "gap": 22.4 },
+    { "type": "line", "text": "{{signatory_name}}", "bold": true, "size": 10, "x": 63.025, "gap": 44.0 },
+    { "type": "line", "text": "{{signatory_title}}", "bold": true, "size": 10, "x": 63.025, "gap": 12.2 }
+  ]
+}

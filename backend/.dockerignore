@@ -1,0 +1,12 @@
+__pycache__
+*.pyc
+.env.local
+.git
+.gitignore
+.pytest_cache
+.venv
+venv
+*.md
+uploads
+*.log
+.DS_Store
