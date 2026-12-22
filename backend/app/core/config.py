@@ -60,9 +60,10 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     ENABLE_DOCS: bool = False
 
-    # Server bind address & port (required via .env)
-    HOST: str
-    PORT: int
+    # Server bind address & port
+    # PORT is auto-set by Vercel, default to 3000
+    HOST: str = "0.0.0.0"
+    PORT: int = 3000
 
     # Database - PostgreSQL (Render) or MySQL (optional for backward compatibility)
     # Prefer DATABASE_URL (postgresql://...) if set, otherwise build from components

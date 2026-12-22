@@ -76,103 +76,12 @@ def _warm_heavy_resources() -> None:
 async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events."""
     logger.info("HRMS Backend starting up...")
-    # Import models so create_all registers every table (including new asset handovers).
-    import app.models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
-    logger.info("Database tables verified/created")
     
-    try:
-        from app.core.indexes import ensure_performance_indexes
-        ensure_performance_indexes(engine)
-    except Exception as exc:
-        logger.warning(f"Index check skipped: {type(exc).__name__}")
-
-    # Seed default RBAC roles
-    try:
-        from app.core.database import SessionLocal
-        from app.models.role_permission import RolePermission
-        db = SessionLocal()
-        try:
-            # Define default roles if they don't exist
-            default_roles = {
-                "Super Admin": {
-                    "dashboard": {"view": True, "create": True, "edit": True, "delete": True},
-                    "recruitment": {"view": True, "create": True, "edit": True, "delete": True},
-                    "evaluation": {"view": True, "create": True, "edit": True, "delete": True},
-                    "reports": {"view": True, "create": True, "edit": True, "delete": True},
-                    "employees": {"view": True, "create": True, "edit": True, "delete": True},
-                    "attendance": {"view": True, "create": True, "edit": True, "delete": True},
-                    "assets": {"view": True, "create": True, "edit": True, "delete": True},
-                    "communication": {"view": True, "create": True, "edit": True, "delete": True},
-                    "administration": {"view": True, "create": True, "edit": True, "delete": True},
-                    "organizationTree": {"view": True, "create": True, "edit": True, "delete": True},
-                    "annualAppraisal": {"view": True, "create": True, "edit": True, "delete": True},
-                    "probation": {"view": True, "create": True, "edit": True, "delete": True},
-                },
-                "HR Executive": {
-                    "dashboard": {"view": True, "create": False, "edit": False, "delete": False},
-                    "recruitment": {"view": True, "create": False, "edit": False, "delete": False},
-                    "evaluation": {"view": True, "create": False, "edit": False, "delete": False},
-                    "reports": {"view": True, "create": False, "edit": False, "delete": False},
-                    "employees": {"view": True, "create": False, "edit": False, "delete": False},
-                    "attendance": {"view": True, "create": False, "edit": False, "delete": False},
-                    "assets": {"view": False, "create": False, "edit": False, "delete": False},
-                    "communication": {"view": True, "create": False, "edit": False, "delete": False},
-                    "administration": {"view": False, "create": False, "edit": False, "delete": False},
-                    "organizationTree": {"view": False, "create": False, "edit": False, "delete": False},
-                    "annualAppraisal": {"view": False, "create": False, "edit": False, "delete": False},
-                    "probation": {"view": False, "create": False, "edit": False, "delete": False},
-                },
-                "HR Manager": {
-                    "dashboard": {"view": True, "create": False, "edit": False, "delete": False},
-                    "recruitment": {"view": True, "create": True, "edit": True, "delete": False},
-                    "evaluation": {"view": True, "create": True, "edit": True, "delete": False},
-                    "reports": {"view": True, "create": True, "edit": True, "delete": False},
-                    "employees": {"view": True, "create": True, "edit": True, "delete": False},
-                    "attendance": {"view": True, "create": True, "edit": True, "delete": False},
-                    "assets": {"view": True, "create": True, "edit": True, "delete": False},
-                    "communication": {"view": True, "create": True, "edit": True, "delete": False},
-                    "administration": {"view": False, "create": False, "edit": False, "delete": False},
-                    "organizationTree": {"view": True, "create": False, "edit": False, "delete": False},
-                    "annualAppraisal": {"view": True, "create": True, "edit": True, "delete": False},
-                    "probation": {"view": True, "create": True, "edit": True, "delete": False},
-                },
-            }
-            
-            roles_added = 0
-            for role_name, permissions in default_roles.items():
-                existing = db.query(RolePermission).filter(RolePermission.role == role_name).first()
-                if not existing:
-                    new_role = RolePermission(
-                        role=role_name,
-                        permissions=permissions,
-                        description=f"Default {role_name} role"
-                    )
-                    db.add(new_role)
-                    roles_added += 1
-            
-            if roles_added > 0:
-                db.commit()
-                logger.info(f"Default RBAC roles seeded ({roles_added} added)")
-            else:
-                logger.info("Default RBAC roles already exist")
-        finally:
-            db.close()
-    except Exception as exc:
-        logger.warning(f"RBAC role seeding skipped: {type(exc).__name__}: {exc}")
-
-    try:
-        from app.core.database import SessionLocal
-        from app.services.department_service import DepartmentService
-        db = SessionLocal()
-        try:
-            added = DepartmentService.sync_shared_departments(db)
-            logger.info(f"Shared departments synced ({added} added)")
-        finally:
-            db.close()
-    except Exception as exc:
-        logger.warning(f"Department sync skipped: {type(exc).__name__}")
-
+    # Initialize database (create tables, seed roles)
+    from app.core.startup import initialize_database
+    initialize_database()
+    
+    # Start background services
     AsyncTaskService.start()
     logger.info("Async task service started")
 
@@ -206,6 +115,17 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     """Never leak internal tracebacks or database errors to clients."""
     logger.error(f"Unhandled error on {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+
+# Ensure database is initialized on first request (for serverless)
+@app.middleware("http")
+async def startup_middleware(request: Request, call_next):
+    """Ensure database is initialized even in serverless environments."""
+    from app.core.startup import initialize_database
+    # This is a no-op after first call due to _initialized flag
+    initialize_database()
+    response = await call_next(request)
+    return response
 
 
 # Innermost -> outermost middleware order:
