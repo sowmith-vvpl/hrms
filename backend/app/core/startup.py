@@ -58,7 +58,7 @@ def initialize_database() -> bool:
                 
                 # First admin user
                 admin_user_1 = db.query(User).filter(
-                    User.email == "sowmith.d@vaibhav-vyapaar.com"
+                    User.email == "dsowmithreddy@gmail.com"
                 ).first()
                 
                 if not admin_user_1:
@@ -66,7 +66,7 @@ def initialize_database() -> bool:
                     admin_user_1 = User(
                         user_id=str(uuid.uuid4()),
                         username="sowmith.d",
-                        email="sowmith.d@vaibhav-vyapaar.com",
+                        email="dsowmithreddy@gmail.com",
                         full_name="Sowmith D",
                         password_hash=password_hash_1,
                         role="Super Admin",
@@ -76,7 +76,7 @@ def initialize_database() -> bool:
                     )
                     db.add(admin_user_1)
                     db.commit()
-                    logger.info("✓ Admin user created: sowmith.d@vaibhav-vyapaar.com with Super Admin role")
+                    logger.info("✓ Admin user created: dsowmithreddy@gmail.com with Super Admin role")
                 else:
                     # Update existing user to ensure role is Super Admin
                     if admin_user_1.role != "Super Admin":
@@ -84,7 +84,7 @@ def initialize_database() -> bool:
                         db.commit()
                         logger.info("✓ Updated sowmith.d to Super Admin role")
                     else:
-                        logger.info("✓ Admin user already exists: sowmith.d@vaibhav-vyapaar.com")
+                        logger.info("✓ Admin user already exists: dsowmithreddy@gmail.com")
                 
                 # Second admin user with same username but different email/password
                 admin_user_2 = db.query(User).filter(
