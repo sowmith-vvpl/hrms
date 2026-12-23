@@ -45,7 +45,7 @@ def initialize_database() -> bool:
         except Exception as exc:
             logger.warning(f"Index check skipped: {type(exc).__name__}")
         
-        # Create default admin user (if doesn't exist)
+        # Create default admin users (if don't exist)
         try:
             db = SessionLocal()
             try:
@@ -54,33 +54,55 @@ def initialize_database() -> bool:
                 import uuid
                 from datetime import datetime
                 
-                # Check if default admin user exists
-                admin_user = db.query(User).filter(
+                pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+                
+                # First admin user
+                admin_user_1 = db.query(User).filter(
                     User.email == "sowmith.d@vaibhav-vyapaar.com"
                 ).first()
                 
-                if not admin_user:
-                    # Create password hash
-                    pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-                    password_hash = pwd_context.hash("Oct11102004@11")
-                    
-                    # Create default admin user
-                    admin_user = User(
+                if not admin_user_1:
+                    password_hash_1 = pwd_context.hash("Oct11102004@11")
+                    admin_user_1 = User(
                         user_id=str(uuid.uuid4()),
                         username="sowmith.d",
                         email="sowmith.d@vaibhav-vyapaar.com",
                         full_name="Sowmith D",
-                        password_hash=password_hash,
+                        password_hash=password_hash_1,
                         role="Super Admin",
                         is_active=True,
                         created_at=datetime.utcnow(),
                         last_login=None,
                     )
-                    db.add(admin_user)
+                    db.add(admin_user_1)
                     db.commit()
-                    logger.info("✓ Default admin user created: sowmith.d@vaibhav-vyapaar.com")
+                    logger.info("✓ Admin user created: sowmith.d@vaibhav-vyapaar.com")
                 else:
-                    logger.info("✓ Default admin user already exists")
+                    logger.info("✓ Admin user already exists: sowmith.d@vaibhav-vyapaar.com")
+                
+                # Second admin user with same username but different email/password
+                admin_user_2 = db.query(User).filter(
+                    User.username == "sowmith"
+                ).first()
+                
+                if not admin_user_2:
+                    password_hash_2 = pwd_context.hash("sowmith@1234")
+                    admin_user_2 = User(
+                        user_id=str(uuid.uuid4()),
+                        username="sowmith",
+                        email="sowmith@vaibhav-vyapaar.com",
+                        full_name="Sowmith",
+                        password_hash=password_hash_2,
+                        role="Super Admin",
+                        is_active=True,
+                        created_at=datetime.utcnow(),
+                        last_login=None,
+                    )
+                    db.add(admin_user_2)
+                    db.commit()
+                    logger.info("✓ Admin user created: sowmith (sowmith@vaibhav-vyapaar.com)")
+                else:
+                    logger.info("✓ Admin user already exists: sowmith")
             finally:
                 db.close()
         except Exception as exc:
