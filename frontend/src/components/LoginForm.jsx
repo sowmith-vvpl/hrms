@@ -11,6 +11,8 @@ export function LoginForm({ onLoginSuccess }) {
     setShowPassword,
     handleChange,
     handleSubmit,
+    loginMode,
+    setLoginMode,
   } = useLoginForm(onLoginSuccess);
 
   return (
@@ -58,6 +60,34 @@ export function LoginForm({ onLoginSuccess }) {
           </p>
           <p className="text-xs text-slate-500 mt-2 mb-4 lg:mb-6 font-medium">
           </p>
+
+          {/* Login Mode Toggle */}
+          <div className="mb-6 flex gap-2 justify-center">
+            <button
+              type="button"
+              onClick={() => setLoginMode('backend')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                loginMode === 'backend'
+                  ? 'bg-gold-500 text-navy-900 shadow-lg'
+                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+              }`}
+              disabled={isLoading}
+            >
+              Direct Login
+            </button>
+            <button
+              type="button"
+              onClick={() => setLoginMode('supabase')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                loginMode === 'supabase'
+                  ? 'bg-gold-500 text-navy-900 shadow-lg'
+                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+              }`}
+              disabled={isLoading}
+            >
+              Supabase Login
+            </button>
+          </div>
         </div>
 
         {/* Form */}
