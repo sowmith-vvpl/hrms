@@ -35,7 +35,7 @@ export function PermissionProvider({ children }) {
    * - Instant on cache hit (10-20ms)
    */
   const {
-    data: permissions,
+    data: apiResponse,
     isLoading: permissionsLoading,
     refetch: refreshPermissions,
   } = useOptimizedData(
@@ -65,6 +65,9 @@ export function PermissionProvider({ children }) {
     }
   );
 
+  // Extract permissions dictionary from API response
+  const permissionsDict = apiResponse?.permissions || null;
+
   /**
    * Clear permissions on logout or when auth changes
    */
@@ -86,13 +89,13 @@ export function PermissionProvider({ children }) {
    * @returns {boolean}
    */
   const hasPermission = useCallback((module, action) => {
-    if (!permissions || !permissions.permissions) return false;
+    if (!permissionsDict) return false;
 
-    const modulePerms = permissions.permissions[module];
+    const modulePerms = permissionsDict[module];
     if (!modulePerms) return false;
 
     return modulePerms[action] === true;
-  }, [permissions]);
+  }, [permissionsDict]);
 
   /**
    * hasAnyPermission - Check if user has any of the permissions
@@ -102,12 +105,12 @@ export function PermissionProvider({ children }) {
    * @returns {boolean}
    */
   const hasAnyPermission = useCallback((permissionsList) => {
-    if (!permissions || !permissions.permissions) return false;
+    if (!permissionsDict) return false;
 
     return permissionsList.some(([module, action]) =>
       hasPermission(module, action)
     );
-  }, [permissions, hasPermission]);
+  }, [permissionsDict, hasPermission]);
 
   /**
    * hasAllPermissions - Check if user has all permissions
@@ -117,12 +120,12 @@ export function PermissionProvider({ children }) {
    * @returns {boolean}
    */
   const hasAllPermissions = useCallback((permissionsList) => {
-    if (!permissions || !permissions.permissions) return false;
+    if (!permissionsDict) return false;
 
     return permissionsList.every(([module, action]) =>
       hasPermission(module, action)
     );
-  }, [permissions, hasPermission]);
+  }, [permissionsDict, hasPermission]);
 
   /**
    * canView - Check if user can view a module
@@ -166,25 +169,25 @@ export function PermissionProvider({ children }) {
    * @returns {Array} - Array of allowed action names
    */
   const getAllowedActionsForModule = useCallback((module) => {
-    if (!permissions || !permissions.permissions || !permissions.permissions[module]) {
+    if (!permissionsDict || !permissionsDict[module]) {
       return [];
     }
 
-    const modulePerms = permissions.permissions[module];
+    const modulePerms = permissionsDict[module];
     return Object.entries(modulePerms)
       .filter(([_, allowed]) => allowed === true)
       .map(([action, _]) => action);
-  }, [permissions]);
+  }, [permissionsDict]);
 
   const value = {
     // State
-    permissions: permissions?.permissions || null,
+    permissions: permissionsDict,
     allowedModules,
     // Hold screens until the first permission response. Otherwise a signed-in user
     // briefly sees "no access" and the menu paints the wrong items.
     isLoading: permissionsLoading || (isAuthenticated && !hasFetchAttempted),
     error,
-    lastFetch: permissions ? new Date() : null,
+    lastFetch: apiResponse ? new Date() : null,
 
     // Methods - Direct checks (instant, sub-1ms)
     hasPermission,
