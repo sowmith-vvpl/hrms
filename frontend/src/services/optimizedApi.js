@@ -367,7 +367,7 @@ export const optimizedAPI = {
   // ==================== Permissions ====================
 
   async getMyPermissions() {
-    return smartRequest('permissions/my', `${API_BASE_URL}/permissions/my-permissions`, {
+    return smartRequest('permissions/my', `${API_BASE_URL}/v2/permissions/my-permissions`, {
       method: 'GET',
       headers: buildHeaders(true),
     });
