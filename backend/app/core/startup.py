@@ -76,9 +76,15 @@ def initialize_database() -> bool:
                     )
                     db.add(admin_user_1)
                     db.commit()
-                    logger.info("✓ Admin user created: sowmith.d@vaibhav-vyapaar.com")
+                    logger.info("✓ Admin user created: sowmith.d@vaibhav-vyapaar.com with Super Admin role")
                 else:
-                    logger.info("✓ Admin user already exists: sowmith.d@vaibhav-vyapaar.com")
+                    # Update existing user to ensure role is Super Admin
+                    if admin_user_1.role != "Super Admin":
+                        admin_user_1.role = "Super Admin"
+                        db.commit()
+                        logger.info("✓ Updated sowmith.d to Super Admin role")
+                    else:
+                        logger.info("✓ Admin user already exists: sowmith.d@vaibhav-vyapaar.com")
                 
                 # Second admin user with same username but different email/password
                 admin_user_2 = db.query(User).filter(
@@ -100,9 +106,15 @@ def initialize_database() -> bool:
                     )
                     db.add(admin_user_2)
                     db.commit()
-                    logger.info("✓ Admin user created: sowmith (sowmith@vaibhav-vyapaar.com)")
+                    logger.info("✓ Admin user created: sowmith (sowmith@vaibhav-vyapaar.com) with Super Admin role")
                 else:
-                    logger.info("✓ Admin user already exists: sowmith")
+                    # Update existing user to ensure role is Super Admin
+                    if admin_user_2.role != "Super Admin":
+                        admin_user_2.role = "Super Admin"
+                        db.commit()
+                        logger.info("✓ Updated sowmith to Super Admin role")
+                    else:
+                        logger.info("✓ Admin user already exists: sowmith")
             finally:
                 db.close()
         except Exception as exc:
