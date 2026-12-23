@@ -41,6 +41,27 @@ try:
     logger.info("[api/index.py] Importing FastAPI app from main.py...")
     from main import app
     
+    # Add middleware to prepend /api to incoming paths
+    # Vercel rewrites /api/(.*) to /api/index.py, stripping /api from the path
+    # So /api/auth/login arrives as /auth/login
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from starlette.requests import Request
+    
+    class VercelPathMiddleware(BaseHTTPMiddleware):
+        async def dispatch(self, request: Request, call_next):
+            # Vercel strips /api before routing to this handler
+            # So we need to prepend it back for the backend routes
+            path = request.url.path
+            if not path.startswith("/api"):
+                # Rewrite the path
+                request.scope["path"] = f"/api{path}"
+                logger.debug(f"[VercelPathMiddleware] Rewritten path: {path} → /api{path}")
+            
+            response = await call_next(request)
+            return response
+    
+    app.add_middleware(VercelPathMiddleware)
+    
     logger.info("[api/index.py] ✓ Backend FastAPI app imported successfully")
     logger.info("[api/index.py] ✓ Vercel serverless function initialized")
     
