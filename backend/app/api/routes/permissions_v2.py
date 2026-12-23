@@ -21,7 +21,7 @@ from app.services.async_task_service import AsyncTaskService
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v2/permissions", tags=["permissions-v2"])
+router = APIRouter(prefix="/v2/permissions", tags=["permissions-v2"])
 
 
 # ==================== Pydantic Models ====================
