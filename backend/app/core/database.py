@@ -8,35 +8,43 @@ import time
 from sqlalchemy import create_engine, event, exc, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
-from sqlalchemy.pool import NullPool, QueuePool
+from sqlalchemy.pool import NullPool
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Create database engine with connection pooling
-# Using QueuePool for better connection management
-pool_class = QueuePool
+# Normalize DATABASE_URL for Vercel/serverless
+database_url = settings.DATABASE_URL
+
+# Convert postgres:// to postgresql+psycopg://
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    # Add psycopg driver if using plain postgresql://
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+# Note: sslmode is handled via Supabase connection string itself, don't append
+
+logger.info("[Database] Connecting with psycopg driver")
+
+# Use NullPool for serverless (Vercel) to avoid connection pooling issues
+# NullPool doesn't keep persistent connections
 pool_config = {
-    "pool_size": 20,          # Number of connections to keep open
-    "max_overflow": 10,       # Additional connections if needed
-    "pool_pre_ping": True,    # Test connections before using them
-    "pool_recycle": 3600,     # Recycle connections every hour
-    "echo_pool": False        # Don't log pool operations
+    "poolclass": NullPool,
 }
 
 try:
-    logger.info(f"[Database] Connecting to: {settings.DATABASE_URL.split('@')[0]}@...")
+    logger.info("[Database] Creating engine with NullPool for serverless")
     
     engine = create_engine(
-        settings.DATABASE_URL,
-        echo=False,  # DISABLE SQL LOGGING
-        poolclass=pool_class,
+        database_url,
+        echo=False,
         **pool_config,
     )
     
-    # Test connection on startup (non-blocking, don't raise if fails)
+    # Test connection on startup (non-blocking)
     try:
         with engine.connect() as conn:
             result = conn.execute(text("SELECT 1"))
