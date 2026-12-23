@@ -52,17 +52,19 @@ try:
             # Vercel strips /api before routing to this handler
             # So we need to prepend it back for the backend routes
             path = request.url.path
-            if not path.startswith("/api"):
+            if path and not path.startswith("/api") and path != "/" and path != "":
                 # Rewrite the path
                 request.scope["path"] = f"/api{path}"
-                logger.debug(f"[VercelPathMiddleware] Rewritten path: {path} → /api{path}")
+                logger.info(f"[VercelPathMiddleware] Rewritten path: {path} → /api{path}")
             
             response = await call_next(request)
             return response
     
+    # Add middleware as the OUTERMOST layer (runs first on requests)
     app.add_middleware(VercelPathMiddleware)
     
     logger.info("[api/index.py] ✓ Backend FastAPI app imported successfully")
+    logger.info("[api/index.py] ✓ VercelPathMiddleware added")
     logger.info("[api/index.py] ✓ Vercel serverless function initialized")
     
 except Exception as exc:
