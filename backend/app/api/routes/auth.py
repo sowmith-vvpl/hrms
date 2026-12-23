@@ -336,6 +336,9 @@ def sync_supabase_user(
         # Try to find existing user by email
         existing_user = db.query(User).filter(User.email == request.email).first()
         
+        # Count total users to determine if this is the first user
+        total_users = db.query(func.count(User.user_id)).scalar() or 0
+        
         if existing_user:
             # Update existing user (activate if needed)
             if not existing_user.is_active:
@@ -355,13 +358,16 @@ def sync_supabase_user(
                 username = f"{base_username}{counter}"
                 counter += 1
             
+            # First user gets Super Admin role; subsequent users get HR Executive
+            role = "Super Admin" if total_users == 0 else "HR Executive"
+            
             user = User(
                 user_id=str(uuid.uuid4()),
                 username=username,
                 email=request.email,
                 full_name=request.full_name or request.email.split('@')[0],
                 password_hash=None,  # No password for Supabase users (they auth via Supabase)
-                role="HR Executive",  # Default role for new Supabase users
+                role=role,
                 is_active=True,
                 created_at=datetime.utcnow(),
                 last_login=datetime.utcnow(),
@@ -369,7 +375,7 @@ def sync_supabase_user(
             db.add(user)
             db.commit()
             db.refresh(user)
-            logger.info(f"Created new Supabase user: {request.email}")
+            logger.info(f"Created new Supabase user: {request.email} with role: {role}")
         
         # Create access token for backend use
         access_token = create_access_token(

@@ -36,12 +36,41 @@ logger.info(f"[api/index.py] sys.path[0:2]: {sys.path[0:2]}")
 # This ensures we always have a valid app instance for Vercel's Python runtime
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 app = FastAPI(
     title="HRMS Backend API",
     description="Human Resource Management System - Backend API",
     version="1.0.0",
 )
+
+
+# ASGI middleware to handle path prefix mismatch on Vercel
+# Vercel rewrites /api/(.*) to /api/index.py, stripping /api from the path
+# So we need to prepend /api back if it's missing but the route expects it
+class PathPrefixMiddleware:
+    """
+    Middleware to prepend /api prefix to incoming requests if missing.
+    This handles Vercel's path rewriting which strips /api before routing to api/index.py.
+    """
+    def __init__(self, app: ASGIApp):
+        self.app = app
+    
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            path = scope["path"]
+            # If path doesn't start with /api and it's not a health/ping endpoint, prepend /api
+            # Exception: /api/ping, /, /index.html, etc. should not be duplicated
+            if not path.startswith("/api") and path not in ["/", "/ping", "/index.html"]:
+                # Prepend /api to the path
+                scope["path"] = f"/api{path}"
+                logger.debug(f"[PathPrefixMiddleware] Rewritten path: {path} → {scope['path']}")
+        
+        await self.app(scope, receive, send)
+
+
+# Add the path prefix middleware to the app
+app.add_middleware(PathPrefixMiddleware)
 
 # Add a minimal /api/ping endpoint that requires NO backend imports
 # This allows us to test if Vercel's Python worker boots cleanly
