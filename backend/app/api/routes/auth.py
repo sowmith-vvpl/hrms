@@ -220,6 +220,18 @@ def register(
         )
 
 
+@router.get(
+    "/debug",
+    summary="Debug endpoint"
+)
+def debug_endpoint():
+    """Debug endpoint to check auth service"""
+    return {
+        "status": "auth service ok",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+
 @router.post(
     "/login",
     response_model=TokenResponse,
@@ -285,10 +297,10 @@ def login(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error logging in: {e}")
+        logger.error(f"Login error: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error logging in"
+            detail=f"Login failed: {str(e)}"
         )
 
 
