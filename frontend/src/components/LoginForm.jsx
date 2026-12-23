@@ -23,6 +23,45 @@ export function LoginForm({ onLoginSuccess }) {
 
       {/* Form container - fills space with flex on mobile */}
       <div className="relative z-10 flex h-full w-full max-w-md flex-col justify-between gap-8 lg:h-auto lg:justify-center lg:gap-0">
+        {/* Login Mode Toggle - PROMINENT AT TOP */}
+        <div className="flex gap-2 justify-center mb-4">
+          <button
+            type="button"
+            onClick={() => setLoginMode('backend')}
+            className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all shadow-md ${
+              loginMode === 'backend'
+                ? 'bg-gold-500 text-navy-900 shadow-lg scale-105'
+                : 'bg-slate-300 text-slate-700 hover:bg-slate-400'
+            }`}
+            disabled={isLoading}
+          >
+            Direct Login
+          </button>
+          <button
+            type="button"
+            onClick={() => setLoginMode('supabase')}
+            className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all shadow-md ${
+              loginMode === 'supabase'
+                ? 'bg-gold-500 text-navy-900 shadow-lg scale-105'
+                : 'bg-slate-300 text-slate-700 hover:bg-slate-400'
+            }`}
+            disabled={isLoading}
+          >
+            Supabase Login
+          </button>
+        </div>
+        
+        {loginMode === 'backend' && (
+          <div className="text-center text-xs text-green-600 font-semibold mb-2 bg-green-50 p-2 rounded">
+            Enter your backend credentials below
+          </div>
+        )}
+        {loginMode === 'supabase' && (
+          <div className="text-center text-xs text-blue-600 font-semibold mb-2 bg-blue-50 p-2 rounded">
+            Sign in with your Supabase account
+          </div>
+        )}
+      
       {/* Header with Logos */}
         <div className="mb-4 text-center lg:mb-6">
           {/* Company Logos - Equal dimensions, bounded within container */}
@@ -60,34 +99,6 @@ export function LoginForm({ onLoginSuccess }) {
           </p>
           <p className="text-xs text-slate-500 mt-2 mb-4 lg:mb-6 font-medium">
           </p>
-
-          {/* Login Mode Toggle */}
-          <div className="mb-6 flex gap-2 justify-center">
-            <button
-              type="button"
-              onClick={() => setLoginMode('backend')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                loginMode === 'backend'
-                  ? 'bg-gold-500 text-navy-900 shadow-lg'
-                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-              }`}
-              disabled={isLoading}
-            >
-              Direct Login
-            </button>
-            <button
-              type="button"
-              onClick={() => setLoginMode('supabase')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                loginMode === 'supabase'
-                  ? 'bg-gold-500 text-navy-900 shadow-lg'
-                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-              }`}
-              disabled={isLoading}
-            >
-              Supabase Login
-            </button>
-          </div>
         </div>
 
         {/* Form */}
