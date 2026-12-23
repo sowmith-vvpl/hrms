@@ -150,6 +150,11 @@ class AuthService:
                 logger.warning(f"User is inactive: {username}")
                 return None
             
+            # Skip password check if user has no password hash (e.g., Supabase users)
+            if user.password_hash is None:
+                logger.warning(f"User has no password hash (Supabase user): {username}")
+                return None
+            
             if not AuthService.verify_password(password, user.password_hash):
                 logger.warning(f"Invalid password for user: {username}")
                 return None
@@ -159,6 +164,9 @@ class AuthService:
             db.commit()
             logger.info(f"User authenticated: {username}")
             return user
+        except Exception as e:
+            logger.error(f"Error authenticating user: {e}")
+            return None
         except Exception as e:
             logger.error(f"Error authenticating user: {e}")
             return None

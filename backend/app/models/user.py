@@ -21,7 +21,7 @@ class User(Base):
     user_id = Column(String(50), unique=True, nullable=False, index=True)
     username = Column(String(100), unique=True, nullable=False, index=True)
     email = Column(String(255), unique=True, nullable=False, index=True)
-    password_hash = Column(String(255), nullable=False)
+    password_hash = Column(String(255), nullable=True)  # Nullable for Supabase users
     
     # Profile
     full_name = Column(String(255), nullable=True)

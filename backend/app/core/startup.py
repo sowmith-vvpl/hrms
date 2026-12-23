@@ -45,6 +45,47 @@ def initialize_database() -> bool:
         except Exception as exc:
             logger.warning(f"Index check skipped: {type(exc).__name__}")
         
+        # Create default admin user (if doesn't exist)
+        try:
+            db = SessionLocal()
+            try:
+                from app.models.user import User
+                from passlib.context import CryptContext
+                import uuid
+                from datetime import datetime
+                
+                # Check if default admin user exists
+                admin_user = db.query(User).filter(
+                    User.email == "sowmith.d@vaibhav-vyapaar.com"
+                ).first()
+                
+                if not admin_user:
+                    # Create password hash
+                    pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+                    password_hash = pwd_context.hash("Oct11102004@11")
+                    
+                    # Create default admin user
+                    admin_user = User(
+                        user_id=str(uuid.uuid4()),
+                        username="sowmith.d",
+                        email="sowmith.d@vaibhav-vyapaar.com",
+                        full_name="Sowmith D",
+                        password_hash=password_hash,
+                        role="Super Admin",
+                        is_active=True,
+                        created_at=datetime.utcnow(),
+                        last_login=None,
+                    )
+                    db.add(admin_user)
+                    db.commit()
+                    logger.info("✓ Default admin user created: sowmith.d@vaibhav-vyapaar.com")
+                else:
+                    logger.info("✓ Default admin user already exists")
+            finally:
+                db.close()
+        except Exception as exc:
+            logger.warning(f"Default admin user creation error: {type(exc).__name__}: {exc}")
+        
         # Seed default RBAC roles
         try:
             db = SessionLocal()
