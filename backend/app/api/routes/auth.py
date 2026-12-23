@@ -51,7 +51,7 @@ def _directory_employee_id(db: Session, employee_id: Optional[str], current: Opt
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 # ==================== Pydantic Models ====================

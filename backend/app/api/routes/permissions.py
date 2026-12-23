@@ -18,7 +18,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/permissions", tags=["permissions"])
+router = APIRouter(prefix="/api/permissions", tags=["permissions"])
 
 
 # ==================== Pydantic Models ====================
